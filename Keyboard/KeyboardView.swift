@@ -7,7 +7,7 @@ final class KeyboardView: UIView, UICollectionViewDataSource, UICollectionViewDe
         case favorites
     }
 
-    private weak var controller: UIInputViewController?
+    private weak var controller: KeyboardViewController?
     private var tab: Tab = .recent
 
     private let segmentedControl = UISegmentedControl(items: ["最近", "收藏"])
@@ -15,7 +15,7 @@ final class KeyboardView: UIView, UICollectionViewDataSource, UICollectionViewDe
     private let collectionView: UICollectionView
     private let emptyLabel = UILabel()
 
-    init(controller: UIInputViewController) {
+    init(controller: KeyboardViewController) {
         self.controller = controller
         let layout = UICollectionViewFlowLayout()
         layout.minimumLineSpacing = 6
