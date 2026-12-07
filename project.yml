@@ -34,6 +34,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.clipboardhelper.app
         PRODUCT_NAME: ClipboardKeyboard
+        INFOPLIST_FILE: App/Info.plist
 
   ClipboardKeyboardExtension:
     type: app-extension
@@ -52,3 +53,4 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.clipboardhelper.app.keyboard
         PRODUCT_NAME: ClipboardKeyboardExtension
+        INFOPLIST_FILE: Keyboard/Info.plist

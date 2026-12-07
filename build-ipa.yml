@@ -1,0 +1,96 @@
+name: 编译未签名 IPA
+
+# 在云端 Mac 上生成未签名的 IPA，下载后用 Windows 上的 Sideloadly
+# 配合你的免费 Apple ID 签名安装。仓库设为公开时 macOS 构建分钟数免费。
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - "App/**"
+      - "Keyboard/**"
+      - "Shared/**"
+      - "Assets.xcassets/**"
+      - "project.yml"
+      - ".github/workflows/build-ipa.yml"
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 选择 Xcode
+        run: |
+          XCODE_PATH="$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$XCODE_PATH" ]; then
+            echo "找不到 Xcode"
+            ls -d /Applications/Xcode* 2>/dev/null || true
+            exit 1
+          fi
+          echo "使用 $XCODE_PATH"
+          sudo xcode-select -s "$XCODE_PATH"
+          xcodebuild -version
+
+      - name: 安装 xcodegen
+        run: brew install xcodegen
+
+      - name: 生成 Xcode 工程
+        run: xcodegen generate
+
+      - name: 列出可用设备目标
+        run: xcodebuild -project ClipboardKeyboard.xcodeproj -list
+
+      - name: 构建（不签名）
+        run: |
+          xcodebuild \
+            -project ClipboardKeyboard.xcodeproj \
+            -scheme ClipboardKeyboard \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ./DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            clean build
+
+      - name: 校验扩展配置
+        run: |
+          set -e
+          APP="./DerivedData/Build/Products/Release-iphoneos/ClipboardKeyboard.app"
+          EXT="$APP/PlugIns/ClipboardKeyboardExtension.appex"
+          if [ ! -d "$EXT" ]; then
+            echo "错误：找不到键盘扩展 ClipboardKeyboardExtension.appex"
+            exit 1
+          fi
+          plutil -lint "$EXT/Info.plist"
+          if ! plutil -p "$EXT/Info.plist" | grep -q "com.apple.keyboard-service"; then
+            echo "错误：键盘扩展 Info.plist 缺少 NSExtension / com.apple.keyboard-service"
+            echo "请确认 Keyboard/Info.plist 已上传，并且 project.yml 里设置了 INFOPLIST_FILE"
+            exit 1
+          fi
+          if ! plutil -p "$APP/Info.plist" | grep -q "CFBundleDisplayName"; then
+            echo "警告：主 App 的 Info.plist 缺少 CFBundleDisplayName"
+          fi
+          echo "扩展配置校验通过"
+
+      - name: 打包 IPA
+        run: |
+          set -e
+          APP_PATH="./DerivedData/Build/Products/Release-iphoneos/ClipboardKeyboard.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "找不到构建产物：$APP_PATH"
+            find ./DerivedData/Build/Products -maxdepth 3 -type d
+            exit 1
+          fi
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry ClipboardKeyboard-unsigned.ipa Payload
+          ls -lh ClipboardKeyboard-unsigned.ipa
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClipboardKeyboard-unsigned-IPA
+          path: ClipboardKeyboard-unsigned.ipa
+          retention-days: 90
