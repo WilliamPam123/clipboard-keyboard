@@ -54,6 +54,107 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             clean build
 
+      - name: 修复 Info.plist
+        run: |
+          set -e
+          APP="./DerivedData/Build/Products/Release-iphoneos/ClipboardKeyboard.app"
+          EXT="$APP/PlugIns/ClipboardKeyboardExtension.appex"
+          cat > "$APP/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>zh_CN</string>
+            <key>CFBundleDisplayName</key>
+            <string>剪贴板</string>
+            <key>CFBundleExecutable</key>
+            <string>ClipboardKeyboard</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.clipboardhelper.app</string>
+            <key>CFBundleInfoDictionaryVersion</key>
+            <string>6.0</string>
+            <key>CFBundleName</key>
+            <string>ClipboardKeyboard</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleShortVersionString</key>
+            <string>1.0</string>
+            <key>CFBundleVersion</key>
+            <string>1</string>
+            <key>MinimumOSVersion</key>
+            <string>17.0</string>
+            <key>UILaunchScreen</key>
+            <dict/>
+            <key>UIDeviceFamily</key>
+            <array>
+              <integer>1</integer>
+              <integer>2</integer>
+            </array>
+            <key>UISupportedInterfaceOrientations</key>
+            <array>
+              <string>UIInterfaceOrientationPortrait</string>
+            </array>
+            <key>UIRequiredDeviceCapabilities</key>
+            <array>
+              <string>arm64</string>
+            </array>
+          </dict>
+          </plist>
+          PLIST
+          cat > "$EXT/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleDevelopmentRegion</key>
+            <string>zh_CN</string>
+            <key>CFBundleDisplayName</key>
+            <string>剪贴板键盘</string>
+            <key>CFBundleExecutable</key>
+            <string>ClipboardKeyboardExtension</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.clipboardhelper.app.keyboard</string>
+            <key>CFBundleInfoDictionaryVersion</key>
+            <string>6.0</string>
+            <key>CFBundleName</key>
+            <string>ClipboardKeyboardExtension</string>
+            <key>CFBundlePackageType</key>
+            <string>XPC!</string>
+            <key>CFBundleShortVersionString</key>
+            <string>1.0</string>
+            <key>CFBundleVersion</key>
+            <string>1</string>
+            <key>MinimumOSVersion</key>
+            <string>17.0</string>
+            <key>NSExtension</key>
+            <dict>
+              <key>NSExtensionAttributes</key>
+              <dict>
+                <key>PrimaryLanguage</key>
+                <string>zh-Hans</string>
+                <key>RequestsOpenAccess</key>
+                <true/>
+              </dict>
+              <key>NSExtensionPointIdentifier</key>
+              <string>com.apple.keyboard-service</string>
+              <key>NSExtensionPrincipalClass</key>
+              <string>ClipboardKeyboardExtension.KeyboardViewController</string>
+            </dict>
+            <key>UIDeviceFamily</key>
+            <array>
+              <integer>1</integer>
+              <integer>2</integer>
+            </array>
+            <key>UIRequiredDeviceCapabilities</key>
+            <array>
+              <string>arm64</string>
+            </array>
+          </dict>
+          </plist>
+          PLIST
+          plutil -lint "$APP/Info.plist" "$EXT/Info.plist"
+
       - name: 校验扩展配置
         run: |
           set -e
